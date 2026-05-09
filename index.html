@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AML Compliance Dashboard | Capital Markets BAU & Remediation</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-red: #C8102E;
+            --primary-red-dark: #A00D24;
+            --primary-red-light: #E8304A;
+            --white: #FFFFFF;
+            --off-white: #F8F9FA;
+            --light-gray: #F0F2F5;
+            --border-gray: #E5E7EB;
+            --text-dark: #1A1A1A;
+            --text-medium: #4A4A4A;
+            --text-light: #6B7280;
+            --gold: #B8860B;
+            --amber: #F59E0B;
+            --green: #10B981;
+            --indigo: #6366F1;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--light-gray);
+            color: var(--text-dark);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary-red) 0%, var(--primary-red-dark) 100%);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .header-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo { display: flex; align-items: center; gap: 1rem; }
+        .logo-icon {
+            width: 48px; height: 48px;
+            background: var(--white);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; color: var(--primary-red);
+        }
+        .logo-text h1 {
+            font-size: 1.4rem; font-weight: 600;
+            color: var(--white); letter-spacing: 0.5px;
+        }
+        .logo-text p {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.85);
+            font-weight: 400;
+        }
+        .header-badge { display: flex; gap: 0.5rem; }
+        .badge {
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            background: rgba(255,255,255,0.15);
+            color: var(--white);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .badge.highlight {
+            background: var(--white);
+            color: var(--primary-red);
+            border: none;
+        }
+
+        /* Main */
+        .main-container { max-width: 1600px; margin: 0 auto; padding: 1.5rem 2rem; }
+
+        /* Filter row */
+        .scenario-selector {
+            display: flex; align-items: center; gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding: 1rem 1.5rem;
+            background: var(--white);
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            flex-wrap: wrap;
+        }
+        .scenario-selector label {
+            font-weight: 600; color: var(--text-dark); font-size: 0.85rem;
+        }
+        .scenario-selector select {
+            padding: 0.5rem 1rem;
+            background: var(--off-white);
+            border: 1px solid var(--border-gray);
+            border-radius: 6px;
+            color: var(--text-dark);
+            font-size: 0.85rem;
+            cursor: pointer;
+            min-width: 160px;
+            font-family: inherit;
+        }
+        .scenario-selector select:focus {
+            outline: none;
+            border-color: var(--primary-red);
+            box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.1);
+        }
+        .run-date {
+            margin-left: auto;
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+        .run-date span { color: var(--primary-red); font-weight: 500; }
+
+        /* Tabs */
+        .tabs {
+            display: flex; gap: 0;
+            margin-bottom: 1.5rem;
+            background: var(--white);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .tab {
+            padding: 0.9rem 1.4rem;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            border: none;
+            background: transparent;
+            color: var(--text-medium);
+            border-bottom: 3px solid transparent;
+            flex: 1;
+            text-align: center;
+        }
+        .tab:hover { background: var(--off-white); color: var(--primary-red); }
+        .tab.active {
+            background: var(--off-white);
+            color: var(--primary-red);
+            border-bottom-color: var(--primary-red);
+            font-weight: 600;
+        }
+        .tab i { margin-right: 0.5rem; }
+
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Metric cards */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .metric-card {
+            background: var(--white);
+            padding: 1.25rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border-left: 4px solid var(--border-gray);
+            transition: all 0.2s ease;
+        }
+        .metric-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .metric-card.compliant { border-left-color: var(--green); }
+        .metric-card.warning { border-left-color: var(--amber); }
+        .metric-card.danger { border-left-color: var(--primary-red); }
+        .metric-card.info { border-left-color: var(--indigo); }
+        .metric-label {
+            font-size: 0.72rem;
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 0.25rem;
+        }
+        .metric-delta {
+            font-size: 0.78rem;
+            display: flex; align-items: center; gap: 0.25rem;
+            color: var(--text-light);
+        }
+        .metric-delta.positive { color: var(--green); }
+        .metric-delta.negative { color: var(--primary-red); }
+        .metric-delta.warning { color: var(--amber); }
+
+        /* Charts */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .chart-grid.three-col {
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        }
+        .chart-card {
+            background: var(--white);
+            padding: 1.25rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-gray);
+        }
+        .chart-title { font-size: 0.95rem; font-weight: 600; color: var(--text-dark); }
+        .chart-subtitle { font-size: 0.75rem; color: var(--text-light); margin-top: 0.25rem; }
+        .pie-container { width: 100%; height: 300px; position: relative; }
+        .chart-container { width: 100%; height: 320px; position: relative; }
+        .small-chart { width: 100%; height: 240px; position: relative; }
+
+        /* Tables */
+        .table-container {
+            background: var(--white);
+            padding: 1.25rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+        }
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-gray);
+        }
+        .table-header h3 { font-size: 0.95rem; font-weight: 600; color: var(--text-dark); }
+        table { width: 100%; border-collapse: collapse; }
+        th, td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-gray);
+        }
+        th {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-light);
+            font-weight: 600;
+            background: var(--off-white);
+        }
+        tr:hover { background: var(--off-white); }
+        td {
+            font-size: 0.83rem;
+            color: var(--text-medium);
+        }
+
+        /* Status / Risk badges */
+        .pill {
+            padding: 0.25rem 0.65rem;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .pill.high { background: #FEE2E2; color: var(--primary-red); }
+        .pill.medium { background: #FEF3C7; color: #B45309; }
+        .pill.low { background: #D1FAE5; color: #059669; }
+        .pill.open { background: #DBEAFE; color: #1E40AF; }
+        .pill.in-progress { background: #FEF3C7; color: #B45309; }
+        .pill.escalated { background: #FEE2E2; color: var(--primary-red); }
+        .pill.closed { background: #D1FAE5; color: #059669; }
+        .pill.awaiting { background: #E0E7FF; color: #4338CA; }
+
+        /* Days overdue color */
+        .days-cell.critical { color: var(--primary-red); font-weight: 700; }
+        .days-cell.warning { color: var(--amber); font-weight: 600; }
+        .days-cell.ok { color: var(--green); }
+
+        /* Control checks */
+        .checks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 0.75rem;
+        }
+        .check-item {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.85rem 1rem;
+            background: var(--off-white);
+            border-radius: 6px;
+            border-left: 3px solid var(--green);
+        }
+        .check-item.fail { border-left-color: var(--primary-red); background: #FEF2F2; }
+        .check-icon {
+            width: 28px; height: 28px;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--green); color: white;
+            border-radius: 50%; font-size: 0.75rem;
+        }
+        .check-item.fail .check-icon { background: var(--primary-red); }
+        .check-details h4 { font-size: 0.85rem; font-weight: 500; color: var(--text-dark); margin-bottom: 0.15rem; }
+        .check-details p { font-size: 0.75rem; color: var(--text-light); }
+
+        /* Info box */
+        .info-box {
+            background: var(--white);
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border-left: 4px solid var(--primary-red);
+        }
+        .info-box h3 {
+            font-size: 0.9rem;
+            margin-bottom: 0.75rem;
+            display: flex; align-items: center; gap: 0.5rem;
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+        .info-box h3 i { color: var(--primary-red); }
+        .info-box ul {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 0.4rem;
+        }
+        .info-box li {
+            font-size: 0.8rem;
+            color: var(--text-medium);
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .info-box li::before { content: '•'; color: var(--primary-red); font-weight: bold; }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 1.5rem 2rem;
+            color: var(--text-light);
+            font-size: 0.8rem;
+            background: var(--white);
+            margin-top: 1rem;
+            border-top: 1px solid var(--border-gray);
+        }
+        .footer a { color: var(--primary-red); text-decoration: none; }
+        .footer a:hover { text-decoration: underline; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content { flex-direction: column; gap: 1rem; text-align: center; }
+            .header-badge { justify-content: center; }
+            .chart-grid { grid-template-columns: 1fr; }
+            .tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .tab { flex: none; padding: 0.75rem 1rem; }
+            .metric-value { font-size: 1.6rem; }
+            .scenario-selector { flex-direction: column; align-items: flex-start; }
+            .run-date { margin-left: 0; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--light-gray); }
+        ::-webkit-scrollbar-thumb { background: var(--border-gray); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-light); }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>AML Compliance Dashboard</h1>
+                    <p>Capital Markets BAU Operations &amp; Remediation Tracking</p>
+                </div>
+            </div>
+            <div class="header-badge">
+                <span class="badge highlight">FINTRAC</span>
+                <span class="badge">OSFI E-4</span>
+                <span class="badge">IIROC</span>
+                <span class="badge">v1.0</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <!-- Filter Row -->
+        <div class="scenario-selector">
+            <label>Date Range:</label>
+            <select id="dateRange" onchange="updateDashboard()">
+                <option value="mtd">MTD (May 1 – May 9, 2026)</option>
+                <option value="qtd">QTD (Apr 1 – May 9, 2026)</option>
+                <option value="ytd">YTD (Jan 1 – May 9, 2026)</option>
+                <option value="ttm">Trailing 12 Months</option>
+            </select>
+            <label>Business Unit:</label>
+            <select id="businessUnit" onchange="updateDashboard()">
+                <option value="all">All</option>
+                <option value="equities">Equities Trading</option>
+                <option value="fixed_income">Fixed Income</option>
+                <option value="derivatives">Derivatives</option>
+                <option value="prime_brokerage">Prime Brokerage</option>
+            </select>
+            <label>Region:</label>
+            <select id="region" onchange="updateDashboard()">
+                <option value="all">All</option>
+                <option value="canada">Canada</option>
+                <option value="us">United States</option>
+                <option value="emea">EMEA</option>
+                <option value="apac">APAC</option>
+            </select>
+            <div class="run-date">
+                Run ID: <span>20260509_143052</span> | As-of: <span>2026-05-09</span>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="showTab(event, 'overview')">
+                <i class="fas fa-tachometer-alt"></i>Overview
+            </button>
+            <button class="tab" onclick="showTab(event, 'outreach')">
+                <i class="fas fa-envelope-open-text"></i>Doc Outreach
+            </button>
+            <button class="tab" onclick="showTab(event, 'operations')">
+                <i class="fas fa-bell"></i>Alerts &amp; Screening
+            </button>
+            <button class="tab" onclick="showTab(event, 'cases')">
+                <i class="fas fa-folder-open"></i>Cases &amp; Remediation
+            </button>
+            <button class="tab" onclick="showTab(event, 'controls')">
+                <i class="fas fa-clipboard-check"></i>Controls
+            </button>
+        </div>
+
+        <!-- ============ OVERVIEW TAB ============ -->
+        <div id="overview" class="tab-content active">
+            <div class="metrics-grid">
+                <div class="metric-card info">
+                    <div class="metric-label">Active Counterparties</div>
+                    <div class="metric-value" data-base="1248" data-type="snapshot">1,248</div>
+                    <div class="metric-delta positive"><i class="fas fa-arrow-up"></i> +5.4% vs Apr 2026</div>
+                </div>
+                <div class="metric-card warning">
+                    <div class="metric-label">KYC Overdue</div>
+                    <div class="metric-value" data-base="52" data-type="snapshot">52</div>
+                    <div class="metric-delta positive"><i class="fas fa-arrow-down"></i> -13.3% vs Apr 2026</div>
+                </div>
+                <div class="metric-card danger">
+                    <div class="metric-label">Alerts Generated (MTD)</div>
+                    <div class="metric-value" data-base="1367" data-type="volume">1,367</div>
+                    <div class="metric-delta negative"><i class="fas fa-arrow-up"></i> +8.7% vs Apr 2026</div>
+                </div>
+                <div class="metric-card compliant">
+                    <div class="metric-label">Alerts Resolved (MTD)</div>
+                    <div class="metric-value" data-base="1289" data-type="volume">1,289</div>
+                    <div class="metric-delta positive"><i class="fas fa-arrow-up"></i> +9.6% vs Apr 2026</div>
+                </div>
+                <div class="metric-card warning">
+                    <div class="metric-label">Open Alerts</div>
+                    <div class="metric-value" data-base="78" data-type="snapshot">78</div>
+                    <div class="metric-delta positive"><i class="fas fa-arrow-down"></i> -18.8% vs Apr 2026</div>
+                </div>
+            </div>
+
+            <div class="chart-grid three-col">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">KYC Due Diligence Status</div>
+                            <div class="chart-subtitle">Counterparty refresh aging</div>
+                        </div>
+                    </div>
+                    <div id="kycDonut" class="pie-container"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Alerts Trend (Last 6 Months)</div>
+                            <div class="chart-subtitle">Generated vs Resolved</div>
+                        </div>
+                    </div>
+                    <div id="alertsTrend" class="chart-container"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Open Alerts by Risk Level</div>
+                            <div class="chart-subtitle">Prioritisation view</div>
+                        </div>
+                    </div>
+                    <div id="riskBar" class="chart-container"></div>
+                </div>
+            </div>
+
+            <div class="chart-grid three-col">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Alerts by Type</div>
+                            <div class="chart-subtitle">MTD breakdown</div>
+                        </div>
+                    </div>
+                    <div id="alertTypeDonut" class="pie-container"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Alerts by Outcome</div>
+                            <div class="chart-subtitle">Resolution disposition</div>
+                        </div>
+                    </div>
+                    <div id="outcomeDonut" class="pie-container"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Transaction Monitoring KPIs</div>
+                            <div class="chart-subtitle">Daily indicators</div>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 0.75rem; padding: 0.5rem 0;">
+                        <div style="font-size: 0.78rem; color: var(--text-light); align-self: center;">Transactions Monitored</div>
+                        <div class="mini-kpi" data-base="254821" data-type="volume" style="text-align: right; font-weight: 700; font-size: 1rem;">254,821</div>
+                        <div style="font-size: 0.78rem; color: var(--text-light); align-self: center;">Alerts Generated</div>
+                        <div class="mini-kpi" data-base="1367" data-type="volume" style="text-align: right; font-weight: 700; font-size: 1rem; color: var(--primary-red);">1,367</div>
+                        <div style="font-size: 0.78rem; color: var(--text-light); align-self: center;">Alert Rate</div>
+                        <div style="text-align: right; font-weight: 700; font-size: 1rem;">0.54%</div>
+                        <div style="font-size: 0.78rem; color: var(--text-light); align-self: center;">STR Filed (YTD)</div>
+                        <div class="mini-kpi" data-base="27" data-type="snapshot" style="text-align: right; font-weight: 700; font-size: 1rem; color: var(--indigo);">27</div>
+                        <div style="font-size: 0.78rem; color: var(--text-light); align-self: center;">Sanctions Hits (MTD)</div>
+                        <div class="mini-kpi" data-base="14" data-type="volume" style="text-align: right; font-weight: 700; font-size: 1rem; color: var(--primary-red);">14</div>
+                        <div style="font-size: 0.78rem; color: var(--text-light); align-self: center;">PEP Reviews (MTD)</div>
+                        <div class="mini-kpi" data-base="38" data-type="volume" style="text-align: right; font-weight: 700; font-size: 1rem;">38</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>KYC Due Diligence — Top Overdue Counterparties</h3>
+                </div>
+                <table id="overdueKycTable">
+                    <thead>
+                        <tr>
+                            <th>Entity Name</th>
+                            <th>Entity Type</th>
+                            <th>Region</th>
+                            <th>Due Date</th>
+                            <th>Days Overdue</th>
+                            <th>Risk Rating</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="info-box">
+                <h3><i class="fas fa-info-circle"></i> Regulatory Framework</h3>
+                <ul>
+                    <li>FINTRAC PCMLTFA / Suspicious Transaction Reports</li>
+                    <li>OSFI Guideline E-4 (Sound Business Practices)</li>
+                    <li>IIROC Dealer Member Rule 1300 (KYC)</li>
+                    <li>OFAC / OSFI Consolidated Sanctions List</li>
+                    <li>30-day STR filing window</li>
+                    <li>Annual KYC refresh cycle (high risk: 12mo, medium: 24mo)</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- ============ DOC OUTREACH TAB ============ -->
+        <div id="outreach" class="tab-content">
+            <div class="metrics-grid">
+                <div class="metric-card warning">
+                    <div class="metric-label">Pending Requests</div>
+                    <div class="metric-value" data-base="187" data-type="snapshot">187</div>
+                    <div class="metric-delta warning"><i class="fas fa-arrow-up"></i> +12 vs last week</div>
+                </div>
+                <div class="metric-card danger">
+                    <div class="metric-label">Overdue (&gt; SLA)</div>
+                    <div class="metric-value" data-base="34" data-type="snapshot">34</div>
+                    <div class="metric-delta negative"><i class="fas fa-arrow-up"></i> +5 vs last week</div>
+                </div>
+                <div class="metric-card compliant">
+                    <div class="metric-label">Avg Days Open</div>
+                    <div class="metric-value">6.8</div>
+                    <div class="metric-delta positive"><i class="fas fa-arrow-down"></i> -0.4 days vs last week</div>
+                </div>
+                <div class="metric-card compliant">
+                    <div class="metric-label">SLA Hit Rate</div>
+                    <div class="metric-value">82%</div>
+                    <div class="metric-delta positive"><i class="fas fa-arrow-up"></i> +3pp vs last week</div>
+                </div>
+                <div class="metric-card warning">
+                    <div class="metric-label">Avg Chase Count</div>
+                    <div class="metric-value">1.7</div>
+                    <div class="metric-delta warning"><i class="fas fa-arrow-up"></i> +0.2 vs last week</div>
+                </div>
+            </div>
+
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Aging Buckets</div>
+                            <div class="chart-subtitle">Days since request created</div>
+                        </div>
+                    </div>
+                    <div id="agingBar" class="chart-container"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">SLA Hit Rate Trend (13 weeks)</div>
+                            <div class="chart-subtitle">Target: 80%</div>
+                        </div>
+                    </div>
+                    <div id="slaTrend" class="chart-container"></div>
+                </div>
+            </div>
+
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Bottleneck Analysis</div>
+                            <div class="chart-subtitle">Top 8 owners by overdue items</div>
+                        </div>
+                    </div>
+                    <div id="bottleneckBar" class="chart-container"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Document Type Breakdown</div>
+                            <div class="chart-subtitle">Pending volume by type</div>
+                        </div>
+                    </div>
+                    <div id="docTypeDonut" class="pie-container"></div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>Pending Document Requests — Detail</h3>
+                </div>
+                <table id="outreachTable">
+                    <thead>
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Counterparty</th>
+                            <th>Document Type</th>
+                            <th>Owner</th>
+                            <th>Requested</th>
+                            <th>Days Open</th>
+                            <th>Chase #</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="info-box">
+                <h3><i class="fas fa-lightbulb"></i> Process Improvement Notes</h3>
+                <ul>
+                    <li>Automated reminder flow via Power Automate cuts manual chase by ~40%</li>
+                    <li>Source of Wealth requests have highest avg chase count (2.4)</li>
+                    <li>Front Office trading desks: longest avg response time</li>
+                    <li>13-week SLA hit rate improved from 70% → 82% post-automation</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- ============ ALERTS & SCREENING TAB ============ -->
+        <div id="operations" class="tab-content">
+            <div class="metrics-grid">
+                <div class="metric-card danger">
+                    <div class="metric-label">Sanctions Match</div>
+                    <div class="metric-value" data-base="602" data-type="volume">602</div>
+                    <div class="metric-delta">44.0% of all alerts</div>
+                </div>
+                <div class="metric-card warning">
+                    <div class="metric-label">PEP Match</div>
+                    <div class="metric-value" data-base="412" data-type="volume">412</div>
+                    <div class="metric-delta">30.1% of all alerts</div>
+                </div>
+                <div class="metric-card info">
+                    <div class="metric-label">Adverse Media</div>
+                    <div class="metric-value" data-base="201" data-type="volume">201</div>
+                    <div class="metric-delta">14.7% of all alerts</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Avg Resolution Time</div>
+                    <div class="metric-value">2.3 d</div>
+                    <div class="metric-delta positive"><i class="fas fa-arrow-down"></i> -0.5d vs Apr</div>
+                </div>
+            </div>
+
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Alert Volume by Day (MTD)</div>
+                            <div class="chart-subtitle">Generated alerts, May 2026</div>
+                        </div>
+                    </div>
+                    <div id="dailyAlerts" class="chart-container"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Alerts by Business Unit</div>
+                            <div class="chart-subtitle">Securities desk breakdown</div>
+                        </div>
+                    </div>
+                    <div id="buBar" class="chart-container"></div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>Open Alerts — Triage Queue</h3>
+                </div>
+                <table id="alertsTable">
+                    <thead>
+                        <tr>
+                            <th>Alert ID</th>
+                            <th>Counterparty</th>
+                            <th>Alert Type</th>
+                            <th>Security Type</th>
+                            <th>Generated</th>
+                            <th>Age (days)</th>
+                            <th>Risk</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ============ CASES & REMEDIATION TAB ============ -->
+        <div id="cases" class="tab-content">
+            <div class="metrics-grid">
+                <div class="metric-card info">
+                    <div class="metric-label">Total Open Cases</div>
+                    <div class="metric-value" data-base="42" data-type="snapshot">42</div>
+                    <div class="metric-delta">Across all types</div>
+                </div>
+                <div class="metric-card warning">
+                    <div class="metric-label">In Progress</div>
+                    <div class="metric-value" data-base="28" data-type="snapshot">28</div>
+                    <div class="metric-delta">Avg age: 11.2 days</div>
+                </div>
+                <div class="metric-card danger">
+                    <div class="metric-label">Escalated</div>
+                    <div class="metric-value" data-base="6" data-type="snapshot">6</div>
+                    <div class="metric-delta negative">Past internal SLA</div>
+                </div>
+                <div class="metric-card compliant">
+                    <div class="metric-label">Closed (MTD)</div>
+                    <div class="metric-value" data-base="37" data-type="volume">37</div>
+                    <div class="metric-delta positive">Avg cycle: 8.4 days</div>
+                </div>
+            </div>
+
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Cases by Type &amp; Status</div>
+                            <div class="chart-subtitle">Stacked breakdown</div>
+                        </div>
+                    </div>
+                    <div id="caseStackedBar" class="chart-container"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Case Cycle Time Trend</div>
+                            <div class="chart-subtitle">Avg days to close (last 6 months)</div>
+                        </div>
+                    </div>
+                    <div id="cycleTimeTrend" class="chart-container"></div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>Active Cases — Investigation Tracker</h3>
+                </div>
+                <table id="casesTable">
+                    <thead>
+                        <tr>
+                            <th>Case ID</th>
+                            <th>Counterparty</th>
+                            <th>Case Type</th>
+                            <th>Assignee</th>
+                            <th>Opened</th>
+                            <th>Age (days)</th>
+                            <th>Status</th>
+                            <th>Due Date</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="info-box">
+                <h3><i class="fas fa-tasks"></i> Remediation Activities (Project Scope)</h3>
+                <ul>
+                    <li>Annual KYC refresh remediation — 312 high-risk counterparties</li>
+                    <li>Sanctions list re-screen following OSFI list update (Apr 2026)</li>
+                    <li>Trading authorisation chase for new institutional accounts</li>
+                    <li>Source of Wealth uplift for prime brokerage clients</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- ============ CONTROLS TAB ============ -->
+        <div id="controls" class="tab-content">
+            <div class="metrics-grid">
+                <div class="metric-card compliant">
+                    <div class="metric-label">Overall Status</div>
+                    <div class="metric-value" style="font-size: 1.4rem;">✓ PASSED</div>
+                    <div class="metric-delta positive">All checks passed</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Total Checks</div>
+                    <div class="metric-value">12</div>
+                    <div class="metric-delta">Data quality controls</div>
+                </div>
+                <div class="metric-card compliant">
+                    <div class="metric-label">Passed</div>
+                    <div class="metric-value">11</div>
+                    <div class="metric-delta positive">91.7% pass rate</div>
+                </div>
+                <div class="metric-card warning">
+                    <div class="metric-label">Warnings</div>
+                    <div class="metric-value">1</div>
+                    <div class="metric-delta">Manual review flagged</div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>Control Check Results</h3>
+                </div>
+                <div class="checks-grid" id="checksGrid"></div>
+            </div>
+
+            <div class="info-box">
+                <h3><i class="fas fa-clipboard-check"></i> Audit Trail</h3>
+                <ul>
+                    <li>Run ID: 20260509_143052</li>
+                    <li>Timestamp: 2026-05-09 14:30:52 EST</li>
+                    <li>Source: alerts_extract.csv (FCM platform)</li>
+                    <li>Source: kyc_register.xlsx (Onboarding)</li>
+                    <li>Source: doc_requests.xlsx (Outreach Tracker)</li>
+                    <li>Source: cases_export.csv (Case Mgmt)</li>
+                    <li>Refreshed by: Power Query (M)</li>
+                    <li>Owner: AML Operations / Capital Markets</li>
+                </ul>
+            </div>
+
+            <div class="info-box">
+                <h3><i class="fas fa-book"></i> Methodology &amp; Definitions</h3>
+                <ul>
+                    <li><b>SLA Hit Rate</b> = COUNT(Days Open ≤ SLA) / COUNT(All Requests)</li>
+                    <li><b>Avg Days Open</b> = AVERAGE(TODAY() − Request Date) where Status = Open</li>
+                    <li><b>Chase Count</b> = number of follow-up emails per request</li>
+                    <li><b>Risk Rating</b> = derived from FINTRAC risk model + adverse media</li>
+                    <li><b>Refresh Cycle</b> = High: 12mo | Medium: 24mo | Low: 36mo</li>
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>
+            <strong>AML Compliance Dashboard</strong> |
+            <a href="https://www.fintrac-canafe.gc.ca" target="_blank">FINTRAC</a> |
+            <a href="https://www.osfi-bsif.gc.ca" target="_blank">OSFI E-4</a> |
+            <a href="https://www.iiroc.ca" target="_blank">IIROC</a>
+        </p>
+        <p style="margin-top: 0.4rem; opacity: 0.8;">
+            Conceptual demo for AML Business Analyst portfolio. Production version intended for Power BI implementation.
+        </p>
+    </footer>
+
+    <script>
+        // ============================================
+        // MOCK DATA
+        // ============================================
+        const counterparties = [
+            "Alpha Capital Partners", "Beta Investment Ltd.", "Gamma Advisors LLC",
+            "Delta Asset Management", "Epsilon Securities Inc.", "Zeta Holdings Corp.",
+            "Eta Wealth Management", "Theta Prime Brokerage", "Iota Fund Services",
+            "Kappa Trading Group"
+        ];
+        const entityTypes = ["Fund Manager", "Broker Dealer", "Asset Manager", "Hedge Fund", "Family Office"];
+        const regions = ["Canada", "United States", "EMEA", "APAC"];
+        const securityTypes = ["Equities", "Fixed Income", "Derivatives", "Mutual Funds", "ETFs"];
+        const docTypes = ["KYC Refresh", "Source of Wealth", "Trading Authorization", "Beneficial Ownership", "W-8BEN", "Articles of Incorporation"];
+        const owners = ["J. Smith (FO Equities)", "S. Lee (FO FI)", "M. Chen (Middle Office)", "R. Patel (Compliance)", "K. Tanaka (Onboarding)", "L. Garcia (Prime Brokerage)", "T. Wright (Derivatives)", "A. Singh (Operations)"];
+
+        // KYC status (donut)
+        const kycStatus = [
+            { label: 'Up to Date', value: 1028, color: '#10B981' },
+            { label: 'Due in 0–30 Days', value: 118, color: '#F59E0B' },
+            { label: 'Due in 31–60 Days', value: 50, color: '#FBBF24' },
+            { label: 'Overdue > 60 Days', value: 52, color: '#C8102E' }
+        ];
+
+        // 6-month alert trend
+        const alertTrend = {
+            months: ['Dec 2025', 'Jan 2026', 'Feb 2026', 'Mar 2026', 'Apr 2026', 'May 2026'],
+            generated: [890, 1020, 1080, 1180, 1258, 1367],
+            resolved: [810, 940, 1010, 1110, 1182, 1289]
+        };
+
+        // Open alerts by risk
+        const alertsByRisk = [
+            { level: 'High', value: 28, pct: 35.9 },
+            { level: 'Medium', value: 34, pct: 43.6 },
+            { level: 'Low', value: 16, pct: 20.5 }
+        ];
+
+        // Alerts by Type
+        const alertsByType = [
+            { label: 'Sanctions Match', value: 602, color: '#C8102E' },
+            { label: 'PEP Match', value: 412, color: '#F59E0B' },
+            { label: 'Adverse Media', value: 201, color: '#FBBF24' },
+            { label: 'Watchlist', value: 92, color: '#6366F1' },
+            { label: 'Other', value: 60, color: '#6B7280' }
+        ];
+
+        // Alerts by Outcome
+        const alertsByOutcome = [
+            { label: 'False Positive', value: 742, color: '#10B981' },
+            { label: 'Cleared', value: 327, color: '#34D399' },
+            { label: 'Escalated', value: 156, color: '#F59E0B' },
+            { label: 'Unable to Clear', value: 64, color: '#C8102E' }
+        ];
+
+        // Aging buckets
+        const agingBuckets = [
+            { bucket: '0–3 days', value: 84, color: '#10B981' },
+            { bucket: '4–7 days', value: 52, color: '#34D399' },
+            { bucket: '8–14 days', value: 28, color: '#F59E0B' },
+            { bucket: '15–30 days', value: 15, color: '#FB923C' },
+            { bucket: '> 30 days', value: 8, color: '#C8102E' }
+        ];
+
+        // SLA trend (13 weeks)
+        const slaTrend = {
+            weeks: ['W6','W7','W8','W9','W10','W11','W12','W13','W14','W15','W16','W17','W18'],
+            hitRate: [70, 71, 73, 72, 74, 76, 75, 78, 79, 80, 81, 81, 82],
+            volume: [42, 38, 45, 51, 48, 55, 52, 49, 53, 58, 60, 57, 62]
+        };
+
+        // Bottleneck analysis (Top 8 owners)
+        const bottlenecks = [
+            { owner: 'J. Smith (FO Equities)', overdue: 14, avgDays: 18 },
+            { owner: 'S. Lee (FO FI)', overdue: 9, avgDays: 14 },
+            { owner: 'T. Wright (Derivatives)', overdue: 7, avgDays: 12 },
+            { owner: 'L. Garcia (Prime Brokerage)', overdue: 6, avgDays: 10 },
+            { owner: 'M. Chen (Middle Office)', overdue: 5, avgDays: 9 },
+            { owner: 'A. Singh (Operations)', overdue: 4, avgDays: 8 },
+            { owner: 'K. Tanaka (Onboarding)', overdue: 3, avgDays: 7 },
+            { owner: 'R. Patel (Compliance)', overdue: 2, avgDays: 5 }
+        ];
+
+        // Doc type breakdown
+        const docTypeBreakdown = [
+            { label: 'Source of Wealth', value: 58, color: '#C8102E' },
+            { label: 'KYC Refresh', value: 47, color: '#F59E0B' },
+            { label: 'Trading Authorization', value: 34, color: '#FBBF24' },
+            { label: 'Beneficial Ownership', value: 28, color: '#6366F1' },
+            { label: 'W-8BEN', value: 14, color: '#10B981' },
+            { label: 'Articles', value: 6, color: '#6B7280' }
+        ];
+
+        // Daily alerts (May 1 to May 9, MTD)
+        const dailyAlerts = {
+            dates: ['May 1','May 2','May 3','May 4','May 5','May 6','May 7','May 8','May 9'],
+            values: [142, 118, 165, 158, 174, 152, 161, 148, 156]
+        };
+
+        // BU breakdown
+        const buBreakdown = [
+            { bu: 'Equities Trading', value: 482 },
+            { bu: 'Fixed Income', value: 326 },
+            { bu: 'Derivatives', value: 287 },
+            { bu: 'Prime Brokerage', value: 185 },
+            { bu: 'Mutual Funds', value: 87 }
+        ];
+
+        // Cases stacked
+        const casesByTypeStatus = {
+            types: ['Sanctions', 'PEP', 'Transaction Alert', 'KYC Remediation', 'Adverse Media'],
+            inProgress: [8, 6, 7, 4, 3],
+            escalated: [2, 1, 2, 1, 0],
+            closed: [12, 8, 9, 5, 3]
+        };
+
+        // Cycle time trend
+        const cycleTrend = {
+            months: ['Dec','Jan','Feb','Mar','Apr','May'],
+            cycleDays: [11.2, 10.8, 10.1, 9.5, 9.0, 8.4]
+        };
+
+        // KYC overdue table
+        const overdueKyc = [
+            { name: 'Alpha Capital Partners', type: 'Fund Manager', region: 'North America', due: 'Mar 15, 2026', days: 55, risk: 'High' },
+            { name: 'Beta Investment Ltd.', type: 'Broker Dealer', region: 'Asia', due: 'Mar 28, 2026', days: 42, risk: 'High' },
+            { name: 'Gamma Advisors LLC', type: 'Fund Manager', region: 'Europe', due: 'Apr 03, 2026', days: 36, risk: 'Medium' },
+            { name: 'Delta Asset Mgmt.', type: 'Asset Manager', region: 'North America', due: 'Apr 10, 2026', days: 29, risk: 'Medium' },
+            { name: 'Epsilon Securities Inc.', type: 'Broker Dealer', region: 'Asia', due: 'Apr 14, 2026', days: 25, risk: 'Low' },
+            { name: 'Zeta Holdings Corp.', type: 'Family Office', region: 'EMEA', due: 'Apr 18, 2026', days: 21, risk: 'High' },
+            { name: 'Eta Wealth Management', type: 'Asset Manager', region: 'North America', due: 'Apr 25, 2026', days: 14, risk: 'Medium' }
+        ];
+
+        // Outreach pending requests
+        const outreachRequests = [
+            { id: 'REQ-3421', cp: 'Alpha Capital Partners', doc: 'KYC Refresh', owner: 'J. Smith (FO Equities)', requested: 'Apr 12', days: 27, chase: 4, status: 'Awaiting' },
+            { id: 'REQ-3445', cp: 'Beta Investment Ltd.', doc: 'Trading Authorization', owner: 'S. Lee (FO FI)', requested: 'Apr 18', days: 21, chase: 3, status: 'Escalated' },
+            { id: 'REQ-3502', cp: 'Gamma Advisors LLC', doc: 'Source of Wealth', owner: 'M. Chen (Middle Office)', requested: 'Apr 28', days: 11, chase: 2, status: 'Awaiting' },
+            { id: 'REQ-3517', cp: 'Delta Asset Mgmt.', doc: 'Beneficial Ownership', owner: 'R. Patel (Compliance)', requested: 'May 02', days: 7, chase: 1, status: 'Open' },
+            { id: 'REQ-3534', cp: 'Epsilon Securities', doc: 'W-8BEN', owner: 'K. Tanaka (Onboarding)', requested: 'May 03', days: 6, chase: 1, status: 'Open' },
+            { id: 'REQ-3556', cp: 'Zeta Holdings Corp.', doc: 'Source of Wealth', owner: 'L. Garcia (Prime Brokerage)', requested: 'May 04', days: 5, chase: 1, status: 'Open' },
+            { id: 'REQ-3578', cp: 'Eta Wealth Mgmt.', doc: 'KYC Refresh', owner: 'T. Wright (Derivatives)', requested: 'May 05', days: 4, chase: 0, status: 'Open' },
+            { id: 'REQ-3591', cp: 'Theta Prime Brokerage', doc: 'Trading Authorization', owner: 'A. Singh (Operations)', requested: 'May 06', days: 3, chase: 0, status: 'Open' },
+            { id: 'REQ-3604', cp: 'Iota Fund Services', doc: 'Articles of Incorporation', owner: 'J. Smith (FO Equities)', requested: 'May 07', days: 2, chase: 0, status: 'Open' },
+            { id: 'REQ-3618', cp: 'Kappa Trading Group', doc: 'KYC Refresh', owner: 'M. Chen (Middle Office)', requested: 'May 08', days: 1, chase: 0, status: 'Open' }
+        ];
+
+        // Open alerts queue
+        const openAlerts = [
+            { id: 'ALT-8821', cp: 'Alpha Capital Partners', type: 'Sanctions Match', security: 'Equities', generated: 'May 02', age: 7, risk: 'High', status: 'In Progress' },
+            { id: 'ALT-8847', cp: 'Beta Investment Ltd.', type: 'PEP Match', security: 'Fixed Income', generated: 'May 04', age: 5, risk: 'High', status: 'Escalated' },
+            { id: 'ALT-8862', cp: 'Gamma Advisors LLC', type: 'Adverse Media', security: 'Derivatives', generated: 'May 05', age: 4, risk: 'Medium', status: 'In Progress' },
+            { id: 'ALT-8879', cp: 'Delta Asset Mgmt.', type: 'Watchlist', security: 'Mutual Funds', generated: 'May 06', age: 3, risk: 'Medium', status: 'Open' },
+            { id: 'ALT-8893', cp: 'Epsilon Securities', type: 'Sanctions Match', security: 'Equities', generated: 'May 07', age: 2, risk: 'High', status: 'Open' },
+            { id: 'ALT-8908', cp: 'Zeta Holdings Corp.', type: 'PEP Match', security: 'Fixed Income', generated: 'May 07', age: 2, risk: 'Low', status: 'Open' },
+            { id: 'ALT-8921', cp: 'Eta Wealth Mgmt.', type: 'Adverse Media', security: 'ETFs', generated: 'May 08', age: 1, risk: 'Medium', status: 'Open' },
+            { id: 'ALT-8934', cp: 'Theta Prime Brokerage', type: 'Sanctions Match', security: 'Derivatives', generated: 'May 08', age: 1, risk: 'High', status: 'Open' }
+        ];
+
+        // Active cases
+        const activeCases = [
+            { id: 'CASE-2026-0142', cp: 'Alpha Capital Partners', type: 'Sanctions', assignee: 'R. Patel (Compliance)', opened: 'Apr 22', age: 17, status: 'Escalated', due: 'May 22' },
+            { id: 'CASE-2026-0156', cp: 'Beta Investment Ltd.', type: 'PEP', assignee: 'M. Chen (Middle Office)', opened: 'Apr 28', age: 11, status: 'In Progress', due: 'May 28' },
+            { id: 'CASE-2026-0163', cp: 'Gamma Advisors LLC', type: 'KYC Remediation', assignee: 'K. Tanaka (Onboarding)', opened: 'Apr 30', age: 9, status: 'In Progress', due: 'May 30' },
+            { id: 'CASE-2026-0171', cp: 'Delta Asset Mgmt.', type: 'Transaction Alert', assignee: 'R. Patel (Compliance)', opened: 'May 02', age: 7, status: 'In Progress', due: 'Jun 01' },
+            { id: 'CASE-2026-0178', cp: 'Epsilon Securities', type: 'Sanctions', assignee: 'A. Singh (Operations)', opened: 'May 03', age: 6, status: 'Open', due: 'Jun 02' },
+            { id: 'CASE-2026-0184', cp: 'Zeta Holdings Corp.', type: 'Adverse Media', assignee: 'L. Garcia (Prime Brokerage)', opened: 'May 05', age: 4, status: 'Open', due: 'Jun 04' }
+        ];
+
+        // Control checks
+        const controlChecks = [
+            { name: 'KYC Data Completeness', passed: true, message: 'All required fields present' },
+            { name: 'Alert Source Reconciliation', passed: true, message: 'FCM count matches extract' },
+            { name: 'Sanctions List Currency', passed: true, message: 'OSFI list as of May 8, 2026' },
+            { name: 'PEP Data Refresh', passed: true, message: 'World-Check refreshed daily' },
+            { name: 'Duplicate Alert Detection', passed: true, message: '0 duplicates found' },
+            { name: 'Transaction Threshold Logic', passed: true, message: 'CAD 10K rule applied' },
+            { name: 'Counterparty Risk Rating', passed: true, message: 'All ratings within [Low, Medium, High]' },
+            { name: 'STR Filing Window', passed: true, message: 'All filings within 30-day window' },
+            { name: 'Document Retention Period', passed: true, message: '5-year minimum verified' },
+            { name: 'Audit Trail Integrity', passed: true, message: 'No gaps detected' },
+            { name: 'Region Mapping Validation', passed: true, message: 'All 4 regions mapped' },
+            { name: 'Manual Override Review', passed: false, message: '3 overrides flagged for review' }
+        ];
+
+        const colors = {
+            primary: '#C8102E',
+            primaryLight: '#E8304A',
+            primaryDark: '#A00D24',
+            green: '#10B981',
+            amber: '#F59E0B',
+            indigo: '#6366F1',
+            gray: '#6B7280',
+            lightGray: '#E5E7EB',
+            dark: '#1A1A1A'
+        };
+
+        const baseLayout = {
+            font: { family: 'Noto Sans, sans-serif', size: 11, color: colors.dark },
+            margin: { t: 20, b: 40, l: 50, r: 20 },
+            paper_bgcolor: 'white',
+            plot_bgcolor: 'white',
+            showlegend: true,
+            legend: { font: { size: 10 }, orientation: 'h', y: -0.2 }
+        };
+
+        // ============================================
+        // SCALE / FILTER LOGIC
+        // (Demo: simulates Power BI cross-filter behaviour
+        //  by scaling values by region × business unit × date range)
+        // ============================================
+        const REGION_SCALE = { all: 1.00, canada: 0.30, us: 0.45, emea: 0.20, apac: 0.05 };
+        const BU_SCALE     = { all: 1.00, equities: 0.40, fixed_income: 0.25, derivatives: 0.20, prime_brokerage: 0.15 };
+        const DATE_SCALE   = { mtd: 1.00, qtd: 3.20, ytd: 5.50, ttm: 11.80 };
+
+        let SCALE = { volume: 1.0, snapshot: 1.0 };
+
+        function computeScale() {
+            const r = document.getElementById('region').value;
+            const b = document.getElementById('businessUnit').value;
+            const d = document.getElementById('dateRange').value;
+            const rb = (REGION_SCALE[r] || 1) * (BU_SCALE[b] || 1);
+            // snapshot metrics (open at point-in-time) don't scale by date
+            // volume metrics (counts over a period) scale by date
+            return { snapshot: rb, volume: rb * (DATE_SCALE[d] || 1) };
+        }
+
+        function scaleArr(arr, type = 'volume') {
+            const f = SCALE[type] || 1;
+            return arr.map(v => Math.max(0, Math.round(v * f)));
+        }
+
+        function scaleObjArr(arr, key = 'value', type = 'volume') {
+            const f = SCALE[type] || 1;
+            return arr.map(d => ({ ...d, [key]: Math.max(0, Math.round(d[key] * f)) }));
+        }
+
+        function fmtNum(n) {
+            return Math.round(n).toLocaleString();
+        }
+
+        function updateKPIs() {
+            document.querySelectorAll('[data-base]').forEach(el => {
+                const base = parseFloat(el.dataset.base);
+                const type = el.dataset.type || 'volume';
+                const f = SCALE[type] || 1;
+                el.textContent = fmtNum(base * f);
+            });
+        }
+
+        // ============================================
+        // TAB SWITCHING
+        // ============================================
+        function showTab(evt, tabId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            evt.currentTarget.classList.add('active');
+            setTimeout(() => renderAllCharts(), 50);
+        }
+
+        function updateDashboard() {
+            SCALE = computeScale();
+            updateKPIs();
+            renderAllCharts();
+        }
+
+        // ============================================
+        // CHART RENDERERS
+        // ============================================
+        function renderKycDonut() {
+            const el = document.getElementById('kycDonut');
+            if (!el) return;
+            const data = scaleObjArr(kycStatus, 'value', 'snapshot');
+            const total = data.reduce((s, d) => s + d.value, 0);
+            Plotly.newPlot(el, [{
+                type: 'pie',
+                hole: 0.6,
+                labels: data.map(d => d.label),
+                values: data.map(d => d.value),
+                marker: { colors: data.map(d => d.color) },
+                textinfo: 'percent',
+                textposition: 'outside',
+                hovertemplate: '%{label}<br>%{value} (%{percent})<extra></extra>'
+            }], {
+                ...baseLayout,
+                margin: { t: 10, b: 50, l: 20, r: 20 },
+                annotations: [{
+                    text: '<b>' + fmtNum(total) + '</b><br><span style="font-size:11px;color:#6B7280">Total</span>',
+                    x: 0.5, y: 0.5, showarrow: false, font: { size: 18 }
+                }]
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderAlertsTrend() {
+            const el = document.getElementById('alertsTrend');
+            if (!el) return;
+            // Use snapshot scale (region × BU only) — trend is across months already
+            Plotly.newPlot(el, [
+                {
+                    x: alertTrend.months, y: scaleArr(alertTrend.generated, 'snapshot'),
+                    name: 'Generated', type: 'scatter', mode: 'lines+markers',
+                    line: { color: colors.primary, width: 2.5 },
+                    marker: { size: 7 }
+                },
+                {
+                    x: alertTrend.months, y: scaleArr(alertTrend.resolved, 'snapshot'),
+                    name: 'Resolved', type: 'scatter', mode: 'lines+markers',
+                    line: { color: colors.green, width: 2.5 },
+                    marker: { size: 7 }
+                }
+            ], {
+                ...baseLayout,
+                margin: { t: 10, b: 60, l: 50, r: 20 },
+                yaxis: { gridcolor: colors.lightGray }
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderRiskBar() {
+            const el = document.getElementById('riskBar');
+            if (!el) return;
+            const colorMap = { 'High': colors.primary, 'Medium': colors.amber, 'Low': colors.green };
+            const data = scaleObjArr(alertsByRisk, 'value', 'snapshot');
+            Plotly.newPlot(el, [{
+                type: 'bar', orientation: 'h',
+                x: data.map(d => d.value),
+                y: data.map(d => d.level),
+                marker: { color: data.map(d => colorMap[d.level]) },
+                text: data.map(d => `${d.value} (${d.pct}%)`),
+                textposition: 'outside',
+                hovertemplate: '%{y}: %{x}<extra></extra>'
+            }], {
+                ...baseLayout,
+                showlegend: false,
+                margin: { t: 10, b: 40, l: 70, r: 60 },
+                xaxis: { gridcolor: colors.lightGray }
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderAlertTypeDonut() {
+            const el = document.getElementById('alertTypeDonut');
+            if (!el) return;
+            const data = scaleObjArr(alertsByType, 'value', 'volume');
+            const total = data.reduce((s, d) => s + d.value, 0);
+            Plotly.newPlot(el, [{
+                type: 'pie', hole: 0.55,
+                labels: data.map(d => d.label),
+                values: data.map(d => d.value),
+                marker: { colors: data.map(d => d.color) },
+                textinfo: 'percent',
+                textposition: 'outside'
+            }], {
+                ...baseLayout,
+                margin: { t: 10, b: 50, l: 20, r: 20 },
+                annotations: [{
+                    text: '<b>' + fmtNum(total) + '</b><br><span style="font-size:11px;color:#6B7280">Total</span>',
+                    x: 0.5, y: 0.5, showarrow: false, font: { size: 16 }
+                }]
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderOutcomeDonut() {
+            const el = document.getElementById('outcomeDonut');
+            if (!el) return;
+            const data = scaleObjArr(alertsByOutcome, 'value', 'volume');
+            const total = data.reduce((s, d) => s + d.value, 0);
+            Plotly.newPlot(el, [{
+                type: 'pie', hole: 0.55,
+                labels: data.map(d => d.label),
+                values: data.map(d => d.value),
+                marker: { colors: data.map(d => d.color) },
+                textinfo: 'percent',
+                textposition: 'outside'
+            }], {
+                ...baseLayout,
+                margin: { t: 10, b: 50, l: 20, r: 20 },
+                annotations: [{
+                    text: '<b>' + fmtNum(total) + '</b><br><span style="font-size:11px;color:#6B7280">Resolved</span>',
+                    x: 0.5, y: 0.5, showarrow: false, font: { size: 16 }
+                }]
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderAgingBar() {
+            const el = document.getElementById('agingBar');
+            if (!el) return;
+            const data = scaleObjArr(agingBuckets, 'value', 'snapshot');
+            Plotly.newPlot(el, [{
+                type: 'bar', orientation: 'h',
+                x: data.map(d => d.value),
+                y: data.map(d => d.bucket),
+                marker: { color: data.map(d => d.color) },
+                text: data.map(d => d.value),
+                textposition: 'outside',
+                hovertemplate: '%{y}: %{x} requests<extra></extra>'
+            }], {
+                ...baseLayout,
+                showlegend: false,
+                margin: { t: 10, b: 40, l: 90, r: 40 },
+                xaxis: { gridcolor: colors.lightGray, title: { text: 'Number of Requests', font: { size: 11 } } }
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderSlaTrend() {
+            const el = document.getElementById('slaTrend');
+            if (!el) return;
+            // Hit rate is a ratio — don't scale. Volume scales by snapshot.
+            Plotly.newPlot(el, [
+                {
+                    x: slaTrend.weeks, y: slaTrend.hitRate,
+                    name: 'SLA Hit Rate', type: 'scatter', mode: 'lines+markers',
+                    line: { color: colors.green, width: 2.5 },
+                    marker: { size: 7 },
+                    yaxis: 'y'
+                },
+                {
+                    x: slaTrend.weeks, y: scaleArr(slaTrend.volume, 'snapshot'),
+                    name: 'Request Volume', type: 'bar',
+                    marker: { color: 'rgba(99, 102, 241, 0.3)' },
+                    yaxis: 'y2'
+                },
+                {
+                    x: slaTrend.weeks, y: slaTrend.weeks.map(() => 80),
+                    name: 'Target (80%)', type: 'scatter', mode: 'lines',
+                    line: { color: colors.primary, dash: 'dash', width: 1.5 },
+                    yaxis: 'y'
+                }
+            ], {
+                ...baseLayout,
+                margin: { t: 10, b: 60, l: 50, r: 50 },
+                yaxis: { title: 'Hit Rate (%)', range: [60, 100], gridcolor: colors.lightGray },
+                yaxis2: { title: 'Volume', overlaying: 'y', side: 'right', showgrid: false }
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderBottleneckBar() {
+            const el = document.getElementById('bottleneckBar');
+            if (!el) return;
+            const scaled = scaleObjArr(bottlenecks, 'overdue', 'snapshot');
+            const sorted = [...scaled].sort((a, b) => a.overdue - b.overdue);
+            Plotly.newPlot(el, [{
+                type: 'bar', orientation: 'h',
+                x: sorted.map(d => d.overdue),
+                y: sorted.map(d => d.owner),
+                marker: { color: sorted.map(d => d.overdue > 10 ? colors.primary : d.overdue > 5 ? colors.amber : colors.green) },
+                text: sorted.map(d => `${d.overdue} (avg ${d.avgDays}d)`),
+                textposition: 'outside',
+                hovertemplate: '%{y}<br>Overdue: %{x}<extra></extra>'
+            }], {
+                ...baseLayout,
+                showlegend: false,
+                margin: { t: 10, b: 40, l: 200, r: 60 },
+                xaxis: { gridcolor: colors.lightGray, title: { text: 'Overdue Items', font: { size: 11 } } }
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderDocTypeDonut() {
+            const el = document.getElementById('docTypeDonut');
+            if (!el) return;
+            const data = scaleObjArr(docTypeBreakdown, 'value', 'snapshot');
+            const total = data.reduce((s, d) => s + d.value, 0);
+            Plotly.newPlot(el, [{
+                type: 'pie', hole: 0.55,
+                labels: data.map(d => d.label),
+                values: data.map(d => d.value),
+                marker: { colors: data.map(d => d.color) },
+                textinfo: 'percent',
+                textposition: 'outside'
+            }], {
+                ...baseLayout,
+                margin: { t: 10, b: 50, l: 20, r: 20 },
+                annotations: [{
+                    text: '<b>' + fmtNum(total) + '</b><br><span style="font-size:11px;color:#6B7280">Pending</span>',
+                    x: 0.5, y: 0.5, showarrow: false, font: { size: 16 }
+                }]
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderDailyAlerts() {
+            const el = document.getElementById('dailyAlerts');
+            if (!el) return;
+            // Daily values represent activity per day — scale by snapshot (region × BU)
+            const scaledVals = scaleArr(dailyAlerts.values, 'snapshot');
+            Plotly.newPlot(el, [{
+                type: 'bar',
+                x: dailyAlerts.dates,
+                y: scaledVals,
+                marker: { color: colors.primary },
+                text: scaledVals,
+                textposition: 'outside',
+                hovertemplate: '%{x}: %{y} alerts<extra></extra>'
+            }], {
+                ...baseLayout,
+                showlegend: false,
+                margin: { t: 10, b: 40, l: 50, r: 20 },
+                yaxis: { gridcolor: colors.lightGray }
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderBuBar() {
+            const el = document.getElementById('buBar');
+            if (!el) return;
+            // BU breakdown: only apply region × date scaling, not BU (since this IS the BU breakdown)
+            const r = document.getElementById('region').value;
+            const d = document.getElementById('dateRange').value;
+            const f = (REGION_SCALE[r] || 1) * (DATE_SCALE[d] || 1);
+            const data = buBreakdown.map(b => ({ ...b, value: Math.round(b.value * f) }));
+            Plotly.newPlot(el, [{
+                type: 'bar',
+                x: data.map(d => d.bu),
+                y: data.map(d => d.value),
+                marker: { color: [colors.primary, colors.amber, colors.indigo, colors.green, colors.gray] },
+                text: data.map(d => d.value),
+                textposition: 'outside',
+                hovertemplate: '%{x}: %{y}<extra></extra>'
+            }], {
+                ...baseLayout,
+                showlegend: false,
+                margin: { t: 10, b: 80, l: 50, r: 20 },
+                xaxis: { tickangle: -25 },
+                yaxis: { gridcolor: colors.lightGray }
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderCaseStackedBar() {
+            const el = document.getElementById('caseStackedBar');
+            if (!el) return;
+            Plotly.newPlot(el, [
+                {
+                    x: casesByTypeStatus.types,
+                    y: scaleArr(casesByTypeStatus.inProgress, 'snapshot'),
+                    name: 'In Progress', type: 'bar',
+                    marker: { color: colors.amber }
+                },
+                {
+                    x: casesByTypeStatus.types,
+                    y: scaleArr(casesByTypeStatus.escalated, 'snapshot'),
+                    name: 'Escalated', type: 'bar',
+                    marker: { color: colors.primary }
+                },
+                {
+                    x: casesByTypeStatus.types,
+                    y: scaleArr(casesByTypeStatus.closed, 'volume'),
+                    name: 'Closed (MTD)', type: 'bar',
+                    marker: { color: colors.green }
+                }
+            ], {
+                ...baseLayout,
+                barmode: 'stack',
+                margin: { t: 10, b: 80, l: 50, r: 20 },
+                xaxis: { tickangle: -20 },
+                yaxis: { gridcolor: colors.lightGray }
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderCycleTimeTrend() {
+            const el = document.getElementById('cycleTimeTrend');
+            if (!el) return;
+            Plotly.newPlot(el, [{
+                x: cycleTrend.months,
+                y: cycleTrend.cycleDays,
+                type: 'scatter', mode: 'lines+markers',
+                line: { color: colors.indigo, width: 2.5 },
+                marker: { size: 8 },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(99, 102, 241, 0.1)'
+            }], {
+                ...baseLayout,
+                showlegend: false,
+                margin: { t: 10, b: 40, l: 50, r: 20 },
+                yaxis: { title: 'Avg Days to Close', gridcolor: colors.lightGray }
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        // ============================================
+        // TABLE RENDERERS
+        // ============================================
+        function renderOverdueKycTable() {
+            const tbody = document.querySelector('#overdueKycTable tbody');
+            if (!tbody) return;
+            tbody.innerHTML = overdueKyc.map(r => `
+                <tr>
+                    <td><b>${r.name}</b></td>
+                    <td>${r.type}</td>
+                    <td>${r.region}</td>
+                    <td>${r.due}</td>
+                    <td class="days-cell ${r.days > 30 ? 'critical' : r.days > 14 ? 'warning' : 'ok'}">${r.days}</td>
+                    <td><span class="pill ${r.risk.toLowerCase()}">${r.risk}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderOutreachTable() {
+            const tbody = document.querySelector('#outreachTable tbody');
+            if (!tbody) return;
+            tbody.innerHTML = outreachRequests.map(r => `
+                <tr>
+                    <td><b>${r.id}</b></td>
+                    <td>${r.cp}</td>
+                    <td>${r.doc}</td>
+                    <td>${r.owner}</td>
+                    <td>${r.requested}</td>
+                    <td class="days-cell ${r.days > 14 ? 'critical' : r.days > 7 ? 'warning' : 'ok'}">${r.days}</td>
+                    <td>${r.chase}</td>
+                    <td><span class="pill ${r.status.toLowerCase().replace(' ', '-')}">${r.status}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderAlertsTable() {
+            const tbody = document.querySelector('#alertsTable tbody');
+            if (!tbody) return;
+            tbody.innerHTML = openAlerts.map(r => `
+                <tr>
+                    <td><b>${r.id}</b></td>
+                    <td>${r.cp}</td>
+                    <td>${r.type}</td>
+                    <td>${r.security}</td>
+                    <td>${r.generated}</td>
+                    <td class="days-cell ${r.age > 5 ? 'critical' : r.age > 2 ? 'warning' : 'ok'}">${r.age}</td>
+                    <td><span class="pill ${r.risk.toLowerCase()}">${r.risk}</span></td>
+                    <td><span class="pill ${r.status.toLowerCase().replace(' ', '-')}">${r.status}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderCasesTable() {
+            const tbody = document.querySelector('#casesTable tbody');
+            if (!tbody) return;
+            tbody.innerHTML = activeCases.map(r => `
+                <tr>
+                    <td><b>${r.id}</b></td>
+                    <td>${r.cp}</td>
+                    <td>${r.type}</td>
+                    <td>${r.assignee}</td>
+                    <td>${r.opened}</td>
+                    <td class="days-cell ${r.age > 14 ? 'critical' : r.age > 7 ? 'warning' : 'ok'}">${r.age}</td>
+                    <td><span class="pill ${r.status.toLowerCase().replace(' ', '-')}">${r.status}</span></td>
+                    <td>${r.due}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderControlChecks() {
+            const grid = document.getElementById('checksGrid');
+            if (!grid) return;
+            grid.innerHTML = controlChecks.map(c => `
+                <div class="check-item ${c.passed ? '' : 'fail'}">
+                    <div class="check-icon">
+                        <i class="fas fa-${c.passed ? 'check' : 'exclamation'}"></i>
+                    </div>
+                    <div class="check-details">
+                        <h4>${c.name}</h4>
+                        <p>${c.message}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ============================================
+        // RENDER ALL
+        // ============================================
+        function renderAllCharts() {
+            renderKycDonut();
+            renderAlertsTrend();
+            renderRiskBar();
+            renderAlertTypeDonut();
+            renderOutcomeDonut();
+            renderAgingBar();
+            renderSlaTrend();
+            renderBottleneckBar();
+            renderDocTypeDonut();
+            renderDailyAlerts();
+            renderBuBar();
+            renderCaseStackedBar();
+            renderCycleTimeTrend();
+            renderOverdueKycTable();
+            renderOutreachTable();
+            renderAlertsTable();
+            renderCasesTable();
+            renderControlChecks();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            SCALE = computeScale();
+            updateKPIs();
+            renderAllCharts();
+        });
+        window.addEventListener('resize', () => setTimeout(renderAllCharts, 100));
+    </script>
+</body>
+</html>
